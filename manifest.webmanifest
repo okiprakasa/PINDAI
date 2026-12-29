@@ -1,0 +1,24 @@
+{
+  "name": "PINDAI, pemindai QR tanpa iklan",
+  "short_name": "PINDAI",
+  "description": "Pemindai kode QR tanpa iklan dan tanpa akun. Arahkan kamera, isinya langsung tampil. Bisa dipakai offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#061528",
+  "theme_color": "#061528",
+  "lang": "id",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icons/pindai-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/pindai-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/pindai-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./terima",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "gambar", "accept": ["image/*"] }] }
+  }
+}

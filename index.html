@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <!-- Hanya file aplikasi sendiri yang boleh jalan, dan tidak ada data yang bisa dikirim ke server lain. 'wasm-unsafe-eval' untuk mesin pembaca QR. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PINDAI</title>
+  <meta name="description" content="Pemindai kode QR tanpa iklan dan tanpa akun. Arahkan kamera, isinya langsung tampil. Bisa dipakai offline.">
+  <meta property="og:title" content="PINDAI, pemindai QR tanpa iklan">
+  <meta property="og:description" content="Arahkan kamera, isinya langsung tampil. Tanpa iklan, tanpa akun, bisa dipakai offline.">
+  <meta name="theme-color" content="#061528">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PINDAI">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="font/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="panggung">
+    <video id="video" playsinline muted aria-hidden="true"></video>
+    <svg id="bidik" aria-hidden="true"><path id="redup" fill-rule="evenodd"/><path id="siku"/></svg>
+
+    <header class="atas">
+      <h1 class="merek"><img src="icons/logo.svg" alt="" width="34" height="34">PINDAI</h1>
+      <button type="button" class="pil" id="pasang" hidden></button>
+    </header>
+
+    <section id="pesan" hidden aria-live="polite"></section>
+
+    <div class="bawah">
+      <p id="petunjuk" role="status"></p>
+      <button type="button" class="pil" id="ulang" hidden>Kode yang tadi. Buka lagi</button>
+      <nav class="dok" aria-label="Alat">
+        <button type="button" id="galeri"></button>
+        <button type="button" id="senter" aria-pressed="false" hidden></button>
+        <button type="button" id="zum" hidden></button>
+        <button type="button" id="riwayat"></button>
+      </nav>
+    </div>
+    <div id="seret" hidden>Lepaskan gambar di sini</div>
+  </main>
+
+  <input type="file" id="berkas" accept="image/*" hidden>
+  <dialog id="lembar" aria-labelledby="judul-lembar"></dialog>
+  <div id="kabar" role="status" popover="manual"></div>
+  <noscript>PINDAI membutuhkan JavaScript. Aktifkan di setelan browser, lalu muat ulang.</noscript>
+</body>
+</html>
