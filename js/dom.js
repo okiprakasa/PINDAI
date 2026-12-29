@@ -16,14 +16,14 @@ export { ikon };
 /* ---------- pemberitahuan singkat ---------- */
 const kabarEl = document.getElementById('kabar');
 let hitung = 0;
-export function kabar(teks, { tombol, aksi, lama = 2600 } = {}) {
+export function kabar(teks, { tombol, aksi, lama = tombol ? 6000 : 2600 } = {}) {
   clearTimeout(hitung);
   const lembar = document.querySelector('dialog[open]');
   if (kabarEl.showPopover && kabarEl.matches(':popover-open')) kabarEl.hidePopover();
   (lembar || document.body).append(kabarEl); // di dalam lembar yang terbuka, supaya tombolnya tetap bisa diketuk
   kabarEl.replaceChildren(el('span', {}, teks), tombol ? el('button', { type: 'button', onclick: () => { tutupKabar(); aksi(); } }, tombol) : '');
   kabarEl.showPopover?.();
-  hitung = setTimeout(tutupKabar, tombol ? 6000 : lama);
+  hitung = setTimeout(tutupKabar, lama);
 }
 export function tutupKabar() {
   clearTimeout(hitung);

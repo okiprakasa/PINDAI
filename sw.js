@@ -1,5 +1,5 @@
 // Simpan semua file aplikasi supaya berjalan offline. VERSI diisi oleh `node alat/versi.mjs` dari isi file, jangan diubah dengan tangan.
-const VERSI = '204c861dc0';
+const VERSI = '49b5cd809f';
 const CACHE = `pindai-${VERSI}`;
 const ASET = [
   './',
@@ -9,6 +9,7 @@ const ASET = [
   './icons/logo.svg',
   './js/app.js',
   './js/bidik.js',
+  './js/dokumen.js',
   './js/dom.js',
   './js/ikon.js',
   './js/isi.js',
@@ -17,6 +18,11 @@ const ASET = [
   './js/pembaca.js',
   './js/pembaca-worker.js',
   './js/riwayat.js',
+  './vendor/pdfjs/pdf.js',
+  './vendor/pdfjs/pdf.worker.js',
+  './vendor/pdfjs/wasm/jbig2.wasm',
+  './vendor/pdfjs/wasm/openjpeg.wasm',
+  './vendor/pdfjs/wasm/qcms_bg.wasm',
   './vendor/zxing/zxing-reader.js',
   './vendor/zxing/zxing_reader.wasm',
 ];
@@ -37,7 +43,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.open(CACHE).then((c) => c.match(kunci, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
 });
 
-/** Gambar yang dibagikan dari aplikasi lain (share_target di manifest): titipkan, lalu buka aplikasinya. */
+/** Gambar atau PDF yang dibagikan dari aplikasi lain (share_target di manifest): titipkan, lalu buka aplikasinya. */
 async function terima(permintaan) {
   const gambar = (await permintaan.formData()).get('gambar');
   if (gambar) await (await caches.open('pindai-kiriman')).put('gambar', new Response(gambar, { headers: { 'Content-Type': gambar.type } }));

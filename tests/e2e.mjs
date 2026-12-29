@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
-import { AKAR, argKamera, kamera, layani, png, SEMENTARA } from './alat-uji.mjs';
+import { AKAR, argKamera, kamera, layani, pdf, png, SEMENTARA } from './alat-uji.mjs';
 
 const LINK = 'https://contoh.id/halaman?a=1';
 let s;
@@ -147,19 +147,61 @@ test('hasil dan riwayat', opsi, async (t) => {
   ]);
 });
 
+test('dokumen PDF', opsi, async (t) => {
+  await Promise.all([
+    t.test('QR kecil di halaman 3, kamera tidak menyela', async (t) => {
+      const { p } = await buka(t);
+      await p.waitForSelector('.menyala');
+      const [pilih] = await Promise.all([p.waitForEvent('filechooser'), p.click('#pdf')]);
+      await pilih.setFiles(await pdf('kecil', [[], [], [{ teks: LINK, x: 480, y: 40, sisi: 34 }]]));
+      assert.equal(await judul(p), 'contoh.id');
+      await p.click('[aria-label="Tutup"]'); await tertutup(p);
+    }),
+    t.test('beberapa kode: nomor halaman, yang sama hanya sekali, tanda tangan elektronik ikut', async (t) => {
+      const { p } = await buka(t);
+      const sama = { teks: 'https://sama.id' };
+      await p.setInputFiles('#berkas-pdf', await pdf('banyak', [[sama], [sama, { teks: 'https://ttd.id', x: 400, ttd: true }]]));
+      assert.equal(await judul(p), 'Ada 2 kode QR');
+      assert.deepEqual(await p.locator('.daftar small').allInnerTexts(), ['Link web, halaman 1', 'Link web, halaman 2']);
+      await p.click('text=ttd.id'); assert.equal(await judul(p), 'ttd.id');
+    }),
+    t.test('tanpa kode, rusak, terkunci, dan bukan PDF', async (t) => {
+      const { p } = await buka(t);
+      await p.setInputFiles('#berkas-pdf', await pdf('kosong', [[]])); await p.waitForSelector('text=Tidak ada kode QR di PDF itu');
+      const tulis = (n, isi) => { const f = join(SEMENTARA, n); writeFileSync(f, isi, 'latin1'); return f; };
+      await p.setInputFiles('#berkas-pdf', tulis('rusak.pdf', 'bukan pdf')); await p.waitForSelector('text=tidak bisa dibuka');
+      const kunci = readFileSync(await pdf('kunci', [[]]), 'latin1').replace('/Root 1 0 R', `/Root 1 0 R/ID[<00><00>]/Encrypt<</Filter/Standard/V 2/R 3/Length 128/P -4/O<${'11'.repeat(32)}>/U<${'22'.repeat(32)}>>>`);
+      await p.setInputFiles('#berkas-pdf', tulis('kunci.pdf', kunci)); await p.waitForSelector('text=dikunci kata sandi');
+      await p.setInputFiles('#berkas-pdf', tulis('surat.docx', 'PK')); await p.waitForSelector('text=Pilih gambar atau PDF');
+    }),
+    t.test('dokumen panjang: dihentikan, atau ditinggal ke Riwayat', async (t) => {
+      const { p } = await buka(t);
+      const panjang = await pdf('panjang', [[{ teks: LINK }], ...Array.from({ length: 80 }, () => [])]);
+      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman [3-9] dari 81/');
+      await p.click('text=Berhenti'); assert.equal(await judul(p), 'contoh.id');
+      await p.click('[aria-label="Tutup"]'); await tertutup(p);
+      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman [3-9] dari 81/');
+      await p.click('#riwayat'); assert.equal(await judul(p), 'Riwayat'); await p.waitForTimeout(800); assert.equal(await judul(p), 'Riwayat');
+    }),
+  ]);
+});
+
 test('PWA dan browser lain', opsi, async (t) => {
   await Promise.all([
-    t.test('offline dan gambar kiriman aplikasi lain', async (t) => {
+    t.test('offline dan PDF kiriman aplikasi lain', async (t) => {
       const { p, c } = await buka(t, { sw: 'allow' });
       await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller);
       await c.setOffline(true); await p.reload(); await p.waitForSelector('.menyala');
       await p.setInputFiles('#berkas', await png('Tanpa internet', 'offline')); assert.equal(await judul(p), 'Tanpa internet');
+      await p.click('[aria-label="Tutup"]'); await tertutup(p);
+      await p.setInputFiles('#berkas-pdf', await pdf('offline', [[{ teks: 'PDF tanpa internet' }]])); assert.equal(await judul(p), 'PDF tanpa internet');
+      await p.click('[aria-label="Tutup"]'); await tertutup(p);
       // Tiru lembar Bagikan Android: formulir POST ke ./terima
-      const b64 = readFileSync(await png('Dari WhatsApp', 'kiriman')).toString('base64');
+      const b64 = readFileSync(await pdf('kiriman', [[{ teks: 'Dari WhatsApp' }]])).toString('base64');
       await p.evaluate((b64) => {
         const f = document.createElement('form'); f.method = 'POST'; f.action = './terima'; f.enctype = 'multipart/form-data';
         const i = document.createElement('input'); i.type = 'file'; i.name = 'gambar';
-        const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))], 'a.png', { type: 'image/png' })); i.files = d.files;
+        const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))], 'a.pdf', { type: 'application/pdf' })); i.files = d.files;
         f.append(i); document.body.append(f); f.submit();
       }, b64);
       await p.waitForURL((u) => u.pathname === '/' && !u.search); assert.equal(await judul(p), 'Dari WhatsApp');

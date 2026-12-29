@@ -1,5 +1,6 @@
-import { el, ikon, kabar } from './dom.js';
+import { el, ikon, kabar, tutupKabar } from './dom.js';
 import { bacaBerkas, siapkan } from './pembaca.js';
+import { adalahPdf, bacaPdf } from './dokumen.js';
 import * as kamera from './kamera.js';
 import * as bidik from './bidik.js';
 import { bilaTutup, buka, tampilkan, terbuka } from './lembar.js';
@@ -20,9 +21,9 @@ const KEADAAN = {
     ikon: 'camera-off', judul: 'Kamera belum diizinkan', tombol: 'Coba lagi',
     teks: IOS ? 'Buka Pengaturan > Apps > Safari > Kamera, pilih Izinkan, lalu kembali ke sini.' : 'Ketuk ikon di sebelah kiri alamat web, buka Izin, lalu nyalakan Kamera. Bila sudah dipasang: tekan lama ikon PINDAI > Info aplikasi > Izin.',
   },
-  takAda: { ikon: 'camera-off', judul: 'Kamera tidak ditemukan', teks: 'Anda tetap bisa membaca QR dari gambar lewat tombol Galeri.', tombol: 'Coba lagi' },
+  takAda: { ikon: 'camera-off', judul: 'Kamera tidak ditemukan', teks: 'Anda tetap bisa membaca QR dari gambar atau PDF lewat tombol di bawah.', tombol: 'Coba lagi' },
   dipakai: { ikon: 'camera-off', judul: 'Kamera sedang dipakai', teks: 'Tutup aplikasi lain yang memakai kamera, lalu coba lagi.', tombol: 'Coba lagi' },
-  takDukung: { ikon: 'camera-off', judul: 'Browser ini tidak bisa membuka kamera', teks: `Buka halaman ini di ${IOS ? 'Safari' : 'Chrome'}. Anda juga bisa membaca QR dari gambar lewat tombol Galeri.` },
+  takDukung: { ikon: 'camera-off', judul: 'Browser ini tidak bisa membuka kamera', teks: `Buka halaman ini di ${IOS ? 'Safari' : 'Chrome'}. Anda juga bisa membaca QR dari gambar atau PDF lewat tombol di bawah.` },
   rusak: { ikon: 'triangle-alert', judul: 'Pembaca QR gagal dimuat', teks: 'Periksa sambungan internet, lalu coba lagi. Sesudah terbuka sekali, PINDAI bisa dipakai offline.', tombol: 'Coba lagi' },
 };
 let keadaan = null, info = {};
@@ -61,7 +62,7 @@ async function nyalakan() {
     $('zum').hidden = !info.zum;
     zum = 1;
     tulisZum();
-    if (terbuka()) kamera.jeda(true); else pindai();
+    if (terbuka()) kamera.jeda(true); else if (!membaca) pindai();
   } catch (e) {
     redup();
     tampilkanPesan({ NotAllowedError: 'ditolak', SecurityError: 'ditolak', NotFoundError: 'takAda', OverconstrainedError: 'takAda' }[e.name] || 'dipakai');
@@ -116,11 +117,12 @@ async function dapat(kode) {
 }
 ulang.addEventListener('click', () => { if (terakhir !== null) { memindai++; kamera.jeda(true); tampilkan(terakhir); } });
 
-let hemat = 0;
+let hemat = 0, membaca = null; // membaca: berkas yang sedang dicari kodenya
 /** Kamera dimatikan bila lembar dibiarkan terbuka lama, supaya baterai awet. */
 new MutationObserver(() => {
   clearTimeout(hemat);
   if (!$('lembar').open) return;
+  if (membaca) membaca.batal = true; // pengguna sudah beralih ke hal lain
   kamera.jeda(true);
   hemat = setTimeout(redup, 25000);
 }).observe($('lembar'), { attributes: true, attributeFilter: ['open'] });
@@ -130,7 +132,7 @@ bilaTutup(() => {
   terlihat = performance.now();
   if (keadaan) return;
   petunjuk.textContent = AJAKAN;
-  if (kamera.menyala()) { kamera.jeda(false); pindai(); } else nyalakan();
+  if (kamera.menyala()) { kamera.jeda(false); if (!membaca) pindai(); } else nyalakan();
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -141,6 +143,7 @@ document.addEventListener('visibilitychange', () => {
 
 const isiTombol = (b, gambar, teks) => b.replaceChildren(el('span', { class: 'bulat' }, gambar), teks);
 isiTombol($('galeri'), ikon('image'), 'Galeri');
+isiTombol($('pdf'), ikon('file-text'), 'PDF');
 isiTombol($('riwayat'), ikon('history'), 'Riwayat');
 $('riwayat').addEventListener('click', () => { memindai++; buka('riwayat'); });
 
@@ -177,36 +180,63 @@ panggung.addEventListener('pointermove', (e) => {
 });
 for (const j of ['pointerup', 'pointercancel', 'pointerleave']) panggung.addEventListener(j, (e) => { jari.delete(e.pointerId); if (jari.size < 2) cubit = null; });
 
-/* ---------- gambar dari galeri, tempelan, seretan, dan kiriman aplikasi lain ---------- */
+/* ---------- gambar dan PDF dari galeri, berkas, tempelan, seretan, dan kiriman aplikasi lain ---------- */
 
-async function dariGambar(berkas) {
+async function dariBerkas(berkas) {
   if (!berkas) return;
-  if (berkas.type && !berkas.type.startsWith('image/')) return kabar('Pilih berkas gambar.');
+  if (membaca) membaca.batal = true;
+  const ini = membaca = { batal: false };
   memindai++;
-  const lama = setTimeout(() => kabar('Mencari kode QR…', { lama: 20000 }), 350);
-  let hasil = null;
-  try { hasil = await bacaBerkas(berkas); } catch { /* pesan di bawah */ }
-  clearTimeout(lama);
-  if (hasil?.length === 1) return tampilkan(hasil[0]);
-  if (hasil?.length) return buka('pilih', hasil);
-  kabar(hasil ? 'Tidak ada kode QR di gambar itu. Coba potong gambarnya di sekitar kode.' : 'Gambar itu tidak bisa dibuka.', { lama: 4500 });
+  let hasil = null, pesan = '';
+  try {
+    if (await adalahPdf(berkas)) {
+      hasil = await dariPdf(berkas, ini);
+      pesan = 'Tidak ada kode QR di PDF itu.';
+    } else if (berkas.type && !berkas.type.startsWith('image/')) {
+      pesan = 'Pilih gambar atau PDF. Dokumen lain bisa disimpan sebagai PDF dulu.';
+    } else {
+      const lama = setTimeout(() => { if (!ini.batal) kabar('Mencari kode QR…', { lama: 20000 }); }, 350);
+      try { hasil = (await bacaBerkas(berkas)).map((teks) => ({ teks })); } finally { clearTimeout(lama); }
+      pesan = 'Tidak ada kode QR di gambar itu. Coba potong gambarnya di sekitar kode.';
+    }
+  } catch (e) {
+    pesan = e.name === 'PasswordException' ? 'PDF itu dikunci kata sandi. Buka dulu, lalu pindai tangkapan layarnya.' : 'Berkas itu tidak bisa dibuka.';
+  }
+  if (membaca === ini) membaca = null;
+  if (ini.batal) { if (membaca) return; } else {
+    if (hasil?.length === 1) return tampilkan(hasil[0].teks);
+    if (hasil?.length) return buka('pilih', hasil);
+    if (ini.berhenti) tutupKabar(); else kabar(pesan, { lama: 4500 });
+  }
   if (!keadaan && !terbuka() && kamera.menyala()) { kamera.jeda(false); pindai(); }
 }
-$('galeri').addEventListener('click', () => $('berkas').click());
-$('berkas').addEventListener('change', (e) => { const [b] = e.target.files; e.target.value = ''; dariGambar(b); });
-addEventListener('paste', (e) => { const b = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/')); if (b) dariGambar(b); });
+
+/** PDF bisa panjang: tampilkan halaman yang sedang dibaca, dan boleh dihentikan. Kode yang sudah ketemu tetap ditampilkan. */
+function dariPdf(berkas, ini) {
+  const tulisan = el('span', {}, 'Membuka PDF…');
+  kabar(tulisan, { lama: 36e5, tombol: 'Berhenti', aksi: () => { ini.berhenti = true; } });
+  return bacaPdf(berkas, (hal, jumlah) => {
+    tulisan.textContent = jumlah > 1 ? `Mencari QR, halaman ${hal} dari ${jumlah}` : 'Mencari kode QR…';
+    return !ini.batal && !ini.berhenti;
+  });
+}
+for (const [tombol, masukan] of [['galeri', 'berkas'], ['pdf', 'berkas-pdf']]) {
+  $(tombol).addEventListener('click', () => $(masukan).click());
+  $(masukan).addEventListener('change', (e) => { const [b] = e.target.files; e.target.value = ''; dariBerkas(b); });
+}
+addEventListener('paste', (e) => { const b = [...(e.clipboardData?.files || [])].find((f) => /^image\/|^application\/pdf$/.test(f.type)); if (b) dariBerkas(b); });
 addEventListener('dragover', (e) => { e.preventDefault(); $('seret').hidden = false; });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('seret').hidden = true; });
-addEventListener('drop', (e) => { e.preventDefault(); $('seret').hidden = true; dariGambar(e.dataTransfer.files[0]); });
+addEventListener('drop', (e) => { e.preventDefault(); $('seret').hidden = true; dariBerkas(e.dataTransfer.files[0]); });
 
-/** Gambar yang dibagikan dari aplikasi lain dititipkan service worker di cache (lihat sw.js). */
+/** Gambar atau PDF yang dibagikan dari aplikasi lain dititipkan service worker di cache (lihat sw.js). */
 async function ambilKiriman() {
   if (!new URLSearchParams(location.search).has('kiriman')) return;
   history.replaceState(null, '', './');
   const c = await caches.open('pindai-kiriman');
   const r = await c.match('gambar');
   await c.delete('gambar');
-  await dariGambar(r && (await r.blob()));
+  await dariBerkas(r && (await r.blob()));
 }
 
 /* ---------- pemasangan dan mulai ---------- */

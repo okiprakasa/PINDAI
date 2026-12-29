@@ -47,8 +47,8 @@ h1, h2, h3, p { margin: 0; }
 
 .bawah { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 16px calc(var(--safe-b) + 22px); }
 #petunjuk { min-height: 23px; text-align: center; font-weight: 600; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
-.dok { display: flex; gap: 10px; justify-content: center; }
-.dok button { display: grid; justify-items: center; gap: 6px; width: 78px; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.dok { display: flex; gap: 6px; justify-content: center; width: 100%; }
+.dok button { display: grid; justify-items: center; gap: 6px; flex: 0 1 82px; min-width: 0; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
 .dok .bulat { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; font-size: 16px; font-weight: 700; background: rgba(6, 21, 40, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .12s, background .15s, color .15s; }
 #panggung:not(.menyala) :is(.bulat, .pil) { background: rgba(255, 255, 255, .13); }
 .dok button:active .bulat { transform: scale(.93); }
@@ -111,6 +111,7 @@ h2.jenis { font-size: 20px !important; font-weight: 700 !important; color: var(-
 .langkah li { display: flex; align-items: center; gap: 14px; min-height: 62px; }
 
 #kabar { position: fixed; inset: auto 0 calc(var(--safe-b) + 24px); width: max-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 0 18px; border: 0; border-radius: 16px; min-height: 50px; align-items: center; gap: 16px; background: #0b1424; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+body > #kabar { bottom: calc(var(--safe-b) + 122px); } /* di layar kamera: jangan menutupi tombol */
 #kabar:popover-open { display: flex; }
 #kabar button { min-height: 50px; padding: 0 4px; color: var(--accent); font-weight: 700; }
 
@@ -122,10 +123,12 @@ h2.jenis { font-size: 20px !important; font-weight: 700 !important; color: var(-
 /* HP dimiringkan: alat pindah ke sisi kanan */
 @media (orientation: landscape) and (max-height: 559px) {
   .bawah { inset: 0 0 0 auto; width: 128px; justify-content: center; padding: 0 calc(var(--safe-r) + 12px) 0 0; gap: 10px; }
-  .dok { flex-direction: column; gap: 4px; }
-  .dok .bulat { width: 48px; height: 48px; }
+  .dok { flex-direction: column; align-items: center; gap: 4px; }
+  .dok button { flex: none; gap: 3px; }
+  .dok .bulat { width: 44px; height: 44px; }
   #petunjuk, #ulang { position: fixed; left: 0; right: 140px; bottom: 14px; width: fit-content; margin: 0 auto; }
   .atas { right: 128px; }
+  body > #kabar { right: 128px; bottom: 14px; max-width: calc(100vw - 160px); }
   #pesan { inset: 56px 128px 8px 0; align-content: safe center; }
   #pesan .gambar, #pesan .ic.besar { display: none; }
   /* Layarnya pendek: seluruh lembar digulir, supaya peringatan tidak pernah tersembunyi di balik tombol */

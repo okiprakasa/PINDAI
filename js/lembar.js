@@ -119,7 +119,7 @@ const LEMBAR = {
   pilih(daftar) {
     return [
       kepala({ gambarIkon: 'qr-code', judul: `Ada ${daftar.length} kode QR`, utama: true }),
-      el('div', { class: 'isi' }, el('ul', { class: 'daftar' }, ...daftar.map((t) => { const h = kenali(t); return el('li', {}, barisIsi(h, h.label, () => tampilkan(t))); }))),
+      el('div', { class: 'isi' }, el('ul', { class: 'daftar' }, ...daftar.map(({ teks, hal }) => { const h = kenali(teks); return el('li', {}, barisIsi(h, hal ? `${h.label}, halaman ${hal}` : h.label, () => tampilkan(teks))); }))),
       el('div', { class: 'kaki' }),
     ];
   },

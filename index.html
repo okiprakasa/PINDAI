@@ -41,15 +41,17 @@
       <button type="button" class="pil" id="ulang" hidden>Kode yang tadi. Buka lagi</button>
       <nav class="dok" aria-label="Alat">
         <button type="button" id="galeri"></button>
+        <button type="button" id="pdf"></button>
         <button type="button" id="senter" aria-pressed="false" hidden></button>
         <button type="button" id="zum" hidden></button>
         <button type="button" id="riwayat"></button>
       </nav>
     </div>
-    <div id="seret" hidden>Lepaskan gambar di sini</div>
+    <div id="seret" hidden>Lepaskan gambar atau PDF di sini</div>
   </main>
 
   <input type="file" id="berkas" accept="image/*" hidden>
+  <input type="file" id="berkas-pdf" accept="application/pdf,.pdf" hidden>
   <dialog id="lembar" aria-labelledby="judul-lembar"></dialog>
   <div id="kabar" role="status" popover="manual"></div>
   <noscript>PINDAI membutuhkan JavaScript. Aktifkan di setelan browser, lalu muat ulang.</noscript>
