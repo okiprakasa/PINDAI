@@ -1,5 +1,5 @@
 // Simpan semua file aplikasi supaya berjalan offline. VERSI diisi oleh `node alat/versi.mjs` dari isi file, jangan diubah dengan tangan.
-const VERSI = '49b5cd809f';
+const VERSI = 'c20fd0221c';
 const CACHE = `pindai-${VERSI}`;
 const ASET = [
   './',
