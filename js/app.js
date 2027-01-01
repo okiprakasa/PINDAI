@@ -34,6 +34,8 @@ function tampilkanPesan(nama) {
   pesan.hidden = !k;
   petunjuk.textContent = k ? '' : AJAKAN;
   if (!k) return;
+  panggung.classList.remove('menyiapkan');
+  aturAlat();
   ulang.hidden = true;
   pesan.replaceChildren(
     k.logo ? el('img', { class: 'gambar', src: 'icons/logo.svg', alt: '' }) : Object.assign(ikon(k.ikon), {}),
@@ -44,24 +46,45 @@ function tampilkanPesan(nama) {
 
 /* ---------- kamera dan pemindaian ---------- */
 
+/** Senter dan perbesaran baru diketahui sesudah kamera menyala. Yang terakhir diingat, supaya tombolnya sudah di tempat (redup) sejak awal dan tidak bergeser. */
+function aturAlat() {
+  const siap = panggung.classList.contains('menyala');
+  const ingatan = ingat.baca('pindai-alat') || '';
+  for (const nama of ['senter', 'zum']) {
+    $(nama).hidden = !!keadaan || !(siap ? info[nama] : ingatan.includes(nama));
+    $(nama).disabled = !siap;
+  }
+}
+/** Layar selama kamera belum siap: bingkai dan tombol sudah tampil, gambarnya menyusul. */
+function siapkanLayar() {
+  panggung.classList.add('menyiapkan');
+  petunjuk.textContent = 'Menyalakan kamera…';
+  aturSenter(false, true);
+  zum = 1;
+  tulisZum();
+  aturAlat();
+}
+
 let menyalakan = false;
 async function nyalakan() {
   if (menyalakan) return;
   if (!navigator.mediaDevices?.getUserMedia) return tampilkanPesan('takDukung');
   menyalakan = true;
-  if (keadaan) tampilkanPesan('menunggu');
+  if (keadaan) tampilkanPesan('menunggu'); else siapkanLayar();
   try {
     const hasil = await kamera.nyalakan({ terputus: () => { redup(); if (document.visibilityState === 'visible' && !terbuka()) nyalakan(); } });
     if (!hasil) return;
     info = hasil;
     ingat.tulis('pindai-izin', '1');
+    ingat.tulis('pindai-alat', ['senter', 'zum'].filter((n) => info[n]).join(' '));
     tampilkanPesan(null);
+    panggung.classList.remove('menyiapkan');
     panggung.classList.add('menyala');
     panggung.classList.toggle('cermin', info.cermin);
     aturSenter(false, true);
-    $('zum').hidden = !info.zum;
     zum = 1;
     tulisZum();
+    aturAlat();
     if (terbuka()) kamera.jeda(true); else if (!membaca) pindai();
   } catch (e) {
     redup();
@@ -75,7 +98,8 @@ async function nyalakan() {
 function redup() {
   kamera.matikan();
   panggung.classList.remove('menyala');
-  $('senter').hidden = $('zum').hidden = true;
+  if (!keadaan) panggung.classList.add('menyiapkan');
+  aturAlat();
 }
 
 let memindai = 0, terakhir = null, terlihat = 0, gagal = 0;
@@ -148,7 +172,6 @@ isiTombol($('riwayat'), ikon('history'), 'Riwayat');
 $('riwayat').addEventListener('click', () => { memindai++; buka('riwayat'); });
 
 function aturSenter(ya, awal) {
-  $('senter').hidden = !info.senter;
   $('senter').setAttribute('aria-pressed', ya);
   isiTombol($('senter'), ikon(ya ? 'flashlight' : 'flashlight-off'), 'Senter');
   if (!awal) kamera.senter(ya).catch(() => { $('senter').hidden = true; kabar('Senter tidak bisa dinyalakan.'); });
@@ -258,6 +281,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 async function mulai() {
   siapkan();
+  if (ingat.baca('pindai-izin')) siapkanLayar();
   await ambilKiriman().catch(() => {});
   let izin = '';
   try { izin = (await navigator.permissions.query({ name: 'camera' })).state; } catch { /* tidak didukung */ }

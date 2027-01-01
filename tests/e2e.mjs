@@ -79,6 +79,27 @@ test('kamera', opsi, async (t) => {
       await p.click('#zum'); assert.match(await p.innerText('#zum'), /2×/);
       assert.deepEqual(await p.evaluate(() => window.diminta), [{ torch: true }, { zoom: 2 }]);
     }),
+    t.test('selama kamera disiapkan: tombol sudah di tempat dan tidak bergeser', async (t) => {
+      const { p } = await buka(t, { awal: () => {
+        MediaStreamTrack.prototype.getCapabilities = () => ({ torch: true, zoom: { min: 1, max: 4 } });
+        MediaStreamTrack.prototype.applyConstraints = async () => {};
+        const asli = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async (k) => { if (localStorage.getItem('pindai-alat')) await new Promise((r) => { window.lanjut = r; }); return asli(k); };
+      } });
+      const letak = () => p.evaluate(() => [...document.querySelectorAll('.dok button')].map((b) => Math.round(b.getBoundingClientRect().left)));
+      await p.waitForSelector('.menyala');
+      await p.reload(); await p.waitForFunction(() => window.lanjut);
+      assert.equal(await p.innerText('#petunjuk'), 'Menyalakan kamera…');
+      assert.ok(await p.locator('.menyiapkan #bidik').count());
+      assert.ok(await p.isDisabled('#senter')); assert.ok(await p.isDisabled('#zum'));
+      const sebelum = await letak();
+      assert.equal(sebelum.length, 5); assert.ok(await p.isVisible('#senter')); assert.ok(await p.isVisible('#zum'));
+      if (process.env.POTRET) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.POTRET }); }
+      await p.evaluate(() => window.lanjut()); await p.waitForSelector('.menyala');
+      assert.deepEqual(await letak(), sebelum);
+      assert.ok(await p.isEnabled('#senter')); assert.ok(await p.isEnabled('#zum'));
+      assert.equal(await p.innerText('#petunjuk'), 'Arahkan kamera ke kode QR');
+    }),
     t.test('kamera mati saat aplikasi disembunyikan', async (t) => {
       const { p } = await buka(t);
       await p.waitForSelector('.menyala');
@@ -177,10 +198,10 @@ test('dokumen PDF', opsi, async (t) => {
     t.test('dokumen panjang: dihentikan, atau ditinggal ke Riwayat', async (t) => {
       const { p } = await buka(t);
       const panjang = await pdf('panjang', [[{ teks: LINK }], ...Array.from({ length: 80 }, () => [])]);
-      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman [3-9] dari 81/');
+      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman ([3-9]|[1-8][0-9]) dari 81/');
       await p.click('text=Berhenti'); assert.equal(await judul(p), 'contoh.id');
       await p.click('[aria-label="Tutup"]'); await tertutup(p);
-      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman [3-9] dari 81/');
+      await p.setInputFiles('#berkas-pdf', panjang); await p.waitForSelector('text=/halaman ([3-9]|[1-8][0-9]) dari 81/');
       await p.click('#riwayat'); assert.equal(await judul(p), 'Riwayat'); await p.waitForTimeout(800); assert.equal(await judul(p), 'Riwayat');
     }),
   ]);

@@ -34,7 +34,7 @@ h1, h2, h3, p { margin: 0; }
 .menyala #video { opacity: 1; }
 .cermin #video { transform: scaleX(-1); }
 #bidik { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; }
-.menyala #bidik { opacity: 1; }
+:is(.menyala, .menyiapkan) #bidik { opacity: 1; }
 #redup { fill: rgba(4, 14, 28, .5); }
 #siku { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .15s; }
 .dapat #siku { stroke: var(--accent); }
@@ -51,7 +51,9 @@ h1, h2, h3, p { margin: 0; }
 .dok button { display: grid; justify-items: center; gap: 6px; flex: 0 1 82px; min-width: 0; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
 .dok .bulat { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; font-size: 16px; font-weight: 700; background: rgba(6, 21, 40, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .12s, background .15s, color .15s; }
 #panggung:not(.menyala) :is(.bulat, .pil) { background: rgba(255, 255, 255, .13); }
-.dok button:active .bulat { transform: scale(.93); }
+.dok button { transition: opacity .2s; }
+.dok button:disabled { opacity: .45; cursor: default; }
+.dok button:enabled:active .bulat { transform: scale(.93); }
 .dok button[aria-pressed="true"] .bulat { background: #fff; color: #023e7d; }
 
 #pesan { position: absolute; inset: calc(var(--safe-t) + 74px) 0 calc(var(--safe-b) + 128px); display: grid; align-content: center; justify-items: center; gap: 12px; padding: 0 28px; text-align: center; overflow-y: auto; }
